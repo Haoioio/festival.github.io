@@ -1,23 +1,1598 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" theme="day">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>节日倒计时</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="color-scheme" content="light dark">
+  <title>节日倒计时 · Festival Countdown</title>
+  <meta name="description" content="一个记录节日与期待的倒计时网站，支持实时倒计时、分类筛选与自定义重要日子。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.staticfile.org">
+  <link rel="stylesheet" href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+
+  <!-- 主题闪烁防护：渲染前同步已保存的主题 -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('theme', saved || (prefersDark ? 'night' : 'day'));
+      } catch (e) {
+        document.documentElement.setAttribute('theme', 'day');
+      }
+    })();
+  </script>
+
+  <style>
+    /* ======================================================================
+       01. 设计令牌（与 Haoの主页保持一致的双主题体系）
+       ====================================================================== */
+    :root {
+      --accent: #3498db;
+      --accent-rgb: 52, 152, 219;
+      --accent-hover: #2980b9;
+      --color-success: #2ecc71;
+      --color-purple: #9b59b6;
+      --color-gold: #f1c40f;
+
+      --bg-primary: #f1f3f5;
+      --bg-elevated: #ffffff;
+      --surface-card: rgba(255, 255, 255, 0.92);
+      --surface-subtle: #f1f3f5;
+      --surface-nav: rgba(255, 255, 255, 0.72);
+      --surface-chip: rgba(var(--accent-rgb), 0.1);
+      --surface-chip-hover: rgba(var(--accent-rgb), 0.18);
+      --surface-footer: rgba(255, 255, 255, 0.92);
+      --surface-icon-badge: #f1f3f5;
+
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --border-color: rgba(17, 17, 17, 0.1);
+      --hover-color: rgba(var(--accent-rgb), 0.1);
+      --shadow-nav: rgba(17, 17, 17, 0.05);
+      --nav-border: rgba(255, 255, 255, 0.1);
+      --dot-rgb: 0, 0, 0;
+      --dot-alpha-fine: 0.15;
+      --dot-alpha-soft: 0.1;
+      --dot-alpha-deep: 0.5;
+      --footer-divider-color: rgba(17, 17, 17, 0.08);
+
+      --font-primary: 'ZCOOL KuaiLe', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+      --font-mono: 'SF Mono', Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-fab: 0 4px 14px rgba(0, 0, 0, 0.22);
+      --shadow-lift: 0 8px 24px rgba(var(--accent-rgb), 0.16);
+
+      --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+      --duration-fast: 0.2s;
+      --duration-base: 0.3s;
+      --z-nav: 1000;
+      --z-fab: 9999;
+    }
+
+    [theme="night"] {
+      color-scheme: dark;
+      --bg-primary: #000000;
+      --bg-elevated: #111111;
+      --surface-card: rgba(17, 17, 17, 0.75);
+      --surface-subtle: rgba(255, 255, 255, 0.05);
+      --surface-nav: rgba(17, 17, 17, 0.55);
+      --surface-chip: rgba(var(--accent-rgb), 0.14);
+      --surface-chip-hover: rgba(var(--accent-rgb), 0.24);
+      --surface-footer: rgba(17, 17, 17, 0.8);
+      --surface-icon-badge: rgba(255, 255, 255, 0.06);
+
+      --text-primary: #ffffff;
+      --text-secondary: #a3aab5;
+      --border-color: rgba(255, 255, 255, 0.12);
+      --shadow-nav: rgba(255, 255, 255, 0.06);
+      --nav-border: rgba(255, 255, 255, 0.08);
+      --dot-rgb: 255, 255, 255;
+      --dot-alpha-fine: 0.15;
+      --dot-alpha-soft: 0.1;
+      --dot-alpha-deep: 0.45;
+      --footer-divider-color: var(--accent);
+    }
+
+    /* ======================================================================
+       02. 基础重置与全局排版
+       ====================================================================== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+    body {
+      font-family: var(--font-primary);
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(1px 1px at 50% 50%, rgba(var(--dot-rgb), var(--dot-alpha-fine)) 0%, transparent 100%),
+        radial-gradient(2px 2px at 25% 25%, rgba(var(--dot-rgb), var(--dot-alpha-soft)) 0%, transparent 100%),
+        radial-gradient(2px 2px at 75% 75%, rgba(var(--dot-rgb), var(--dot-alpha-soft)) 0%, transparent 100%);
+      background-size: 50px 50px, 100px 100px, 150px 150px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color var(--duration-base) ease, color var(--duration-base) ease;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1px 1px at 20% 30%, rgba(var(--dot-rgb), var(--dot-alpha-deep)) 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 40%, rgba(var(--dot-rgb), var(--dot-alpha-deep)) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 40% 60%, rgba(var(--dot-rgb), var(--dot-alpha-deep)) 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 60% 80%, rgba(var(--dot-rgb), var(--dot-alpha-deep)) 0%, transparent 100%);
+      background-size: 250px 250px, 200px 200px, 150px 150px, 300px 300px;
+      animation: starfield 60s linear infinite;
+      z-index: 0;
+    }
+
+    ul { list-style: none; }
+    a { color: inherit; }
+    button, input, select { font-family: inherit; }
+    img.emoji {
+      display: inline-block;
+      height: 1em; width: 1em;
+      margin: 0 0.04em;
+      vertical-align: -0.12em;
+      object-fit: contain;
+    }
+
+    .inline-link {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: border-color var(--duration-base) ease;
+    }
+    .inline-link:hover { border-bottom-color: currentColor; }
+
+    nav, .content, footer, .fab { position: relative; z-index: 1; }
+
+    @keyframes starfield { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); filter: blur(5px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); filter: blur(5px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    @keyframes morphing {
+      0%, 100% { border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; }
+      25% { border-radius: 58% 42% 75% 25% / 76% 46% 54% 24%; }
+      50% { border-radius: 50% 50% 33% 67% / 55% 27% 73% 45%; }
+      75% { border-radius: 33% 67% 58% 42% / 63% 68% 32% 37%; }
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 0.8; } }
+    @keyframes wave {
+      0%, 60%, 100% { transform: rotate(0deg); }
+      10% { transform: rotate(14deg); } 20% { transform: rotate(-8deg); }
+      30% { transform: rotate(14deg); } 40% { transform: rotate(-4deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes shine { from { background-position: 0% center; } to { background-position: 200% center; } }
+    @keyframes line-shine { 0%, 100% { transform: scaleX(0); opacity: 0; } 50% { transform: scaleX(1); opacity: 1; } }
+    @keyframes wave-move { 0%, 100% { transform: translate3d(-90px, 0, 0); } 50% { transform: translate3d(85px, 0, 0); } }
+    @keyframes tick { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+    /* ======================================================================
+       03. 导航栏
+       ====================================================================== */
+    nav {
+      position: fixed;
+      top: 0; left: 0; width: 100%;
+      z-index: var(--z-nav);
+      padding: 0.9rem 1rem;
+      background: var(--surface-nav);
+      border-bottom: 1px solid var(--nav-border);
+      box-shadow: 0 5px 15px var(--shadow-nav);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      letter-spacing: 1px;
+      transition: background-color var(--duration-base) var(--ease-standard);
+    }
+    nav .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+    }
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.25rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-brand .brand-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    nav ul { display: flex; gap: 1.2rem; }
+    nav ul li a {
+      position: relative;
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard);
+    }
+    nav ul li a::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      width: 0; height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+      transform: translateX(-50%);
+      transition: width var(--duration-base) ease;
+    }
+    nav ul li a:hover, nav ul li a.active { color: var(--accent); transform: translateY(-2px); }
+    nav ul li a:hover::before, nav ul li a.active::before { width: 80%; }
+
+    /* ======================================================================
+       04. 页面容器与通用区块
+       ====================================================================== */
+    .content { max-width: 1200px; margin: 0 auto; padding: 2rem 0; }
+    .section { padding: 2rem 1rem; animation: fadeIn 0.8s ease-out forwards; }
+    .section-title {
+      display: inline-block;
+      position: relative;
+      font-size: 2rem;
+      margin-bottom: 1.8rem;
+    }
+    .section-title::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: -10px;
+      width: 100%; height: 2px;
+      background: var(--border-color);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform var(--duration-base) ease;
+    }
+    .section:hover .section-title::after { transform: scaleX(1); transform-origin: left; }
+    .section-desc { color: var(--text-secondary); margin-top: -1.2rem; margin-bottom: 1.8rem; font-size: 1rem; }
+
+    /* ======================================================================
+       05. Hero：流光标题、变形光球与最近节日主卡片
+       ====================================================================== */
+    .hero-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 7rem 1rem 2rem;
+      overflow: hidden;
+    }
+    .hero-content {
+      position: relative;
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      animation: slideUp 1.2s var(--ease-standard);
+    }
+    .hero-content::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      z-index: -1;
+      background: radial-gradient(circle at center, rgba(var(--accent-rgb), 0.1) 0%, transparent 50%);
+      animation: rotate 20s linear infinite;
+    }
+    .hero-profile { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
+    .hero-avatar-wrapper {
+      position: relative;
+      width: 160px; height: 160px;
+      display: grid;
+      place-items: center;
+      animation: float 6s ease-in-out infinite;
+    }
+    .hero-avatar {
+      width: 100%; height: 100%;
+      display: grid;
+      place-items: center;
+      border: 3px solid rgba(var(--accent-rgb), 0.3);
+      background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(46, 204, 113, 0.18), rgba(155, 89, 182, 0.2));
+      border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+      box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.3), inset 0 0 20px rgba(var(--accent-rgb), 0.2);
+      animation: morphing 10s linear infinite;
+      font-size: 4.5rem;
+      line-height: 1;
+    }
+    .hero-avatar-glow {
+      position: absolute; inset: 0; z-index: -1;
+      background: radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.4) 0%, rgba(var(--accent-rgb), 0.1) 50%, transparent 70%);
+      filter: blur(15px);
+      animation: pulse 3s ease-in-out infinite;
+    }
+    .hero-title { display: flex; align-items: center; justify-content: center; gap: 0.8rem; margin-bottom: 0.4rem; }
+    .emoji-wrapper { display: inline-block; transform-origin: 70% 70%; animation: wave 2.5s ease-in-out infinite; font-size: 3rem; }
+    .hero-text h1 {
+      position: relative;
+      font-size: 4rem;
+      background: linear-gradient(120deg,
+        var(--text-primary) 0%, var(--accent) 25%, var(--color-success) 50%,
+        var(--color-purple) 75%, var(--text-primary) 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(var(--accent-rgb), 0.15);
+      animation: shine 8s linear infinite;
+    }
+    .hero-text h1::after {
+      content: attr(data-text);
+      position: absolute; inset: 0; z-index: -1;
+      background: linear-gradient(120deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(46, 204, 113, 0.2) 50%, rgba(155, 89, 182, 0.2) 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: blur(8px); opacity: 0.8;
+    }
+    .subtitle {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 1.35rem;
+      font-style: italic;
+      color: var(--text-primary);
+    }
+    .subtitle::before, .subtitle::after {
+      content: '"'; position: absolute; font-size: 2rem; color: var(--accent); opacity: 0.5;
+    }
+    .subtitle::before { left: -1.4rem; top: -0.5rem; }
+    .subtitle::after { right: -1.4rem; bottom: -0.5rem; }
+
+    .role-tags { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.8rem; }
+    .role-tag {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.45rem 1rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.2);
+      border-radius: var(--radius-pill);
+      background: var(--surface-chip);
+      font-size: 0.9rem;
+      transition: transform var(--duration-base) ease, background-color var(--duration-base) ease;
+    }
+    .role-tag:hover { transform: translateY(-2px); background: var(--surface-chip-hover); }
+    .role-tag i { color: var(--accent); }
+
+    .typing-container {
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      margin: 0.5rem 0; min-height: 2.6rem;
+    }
+    .typing-prefix, .typing-text { font-size: 1.5rem; }
+    .typing-text {
+      position: relative;
+      background: linear-gradient(45deg, var(--text-primary) 10%, var(--accent) 30%, var(--color-success) 50%, var(--color-purple) 70%, var(--text-primary) 90%);
+      background-size: 300% auto;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shine 6s linear infinite;
+    }
+    .typing-text::after {
+      content: ''; position: absolute; bottom: -5px; left: 0; width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+      box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.3);
+      animation: line-shine 3s ease-in-out infinite;
+    }
+
+    .hero-links { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+    .hero-link {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.7rem;
+      border-radius: var(--radius-pill);
+      font-size: 1rem; font-weight: 500; text-decoration: none;
+      cursor: pointer; border: none;
+      transition: transform var(--duration-base) var(--ease-standard),
+                  background-color var(--duration-base) var(--ease-standard),
+                  box-shadow var(--duration-base) var(--ease-standard);
+    }
+    .hero-link:hover { transform: translateY(-2px); }
+    .hero-link.primary { background: var(--accent); color: #ffffff; }
+    .hero-link.primary:hover { background: var(--accent-hover); box-shadow: 0 5px 15px rgba(var(--accent-rgb), 0.4); }
+    .hero-link.secondary {
+      background: var(--surface-chip); color: var(--text-primary); border: 1px solid var(--border-color);
+    }
+    .hero-link.secondary:hover { background: var(--surface-chip-hover); box-shadow: var(--shadow-lift); }
+
+    /* 最近节日主卡片 */
+    .feature-card {
+      position: relative;
+      padding: 2rem 1.5rem;
+      background: var(--surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow: hidden;
+      box-shadow: var(--shadow-lift);
+      transition: border-color var(--duration-base) ease, transform var(--duration-base) ease;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(45deg, rgba(var(--accent-rgb), 0.08), rgba(46, 204, 113, 0.08), rgba(155, 89, 182, 0.08));
+      opacity: 0; transition: opacity var(--duration-base) ease;
+    }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-inner { position: relative; z-index: 1; }
+    .feature-head {
+      display: flex; align-items: center; justify-content: center; gap: 0.8rem; flex-wrap: wrap;
+      margin-bottom: 1.2rem;
+    }
+    .feature-emoji { font-size: 2.2rem; }
+    .feature-name {
+      font-size: 2.1rem;
+      background: linear-gradient(120deg, var(--accent), var(--color-success), var(--color-purple));
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shine 8s linear infinite;
+    }
+    .feature-meta { color: var(--text-secondary); font-size: 0.95rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.25rem 0.8rem;
+      border-radius: var(--radius-pill);
+      background: var(--surface-chip);
+      border: 1px solid rgba(var(--accent-rgb), 0.25);
+      color: var(--accent);
+      font-size: 0.8rem;
+    }
+    .badge.soon { background: rgba(241, 196, 15, 0.14); border-color: rgba(241, 196, 15, 0.4); color: #d4a300; }
+    .badge.today { background: rgba(46, 204, 113, 0.14); border-color: rgba(46, 204, 113, 0.4); color: #22a45b; }
+    .badge.past { background: var(--surface-subtle); border-color: var(--border-color); color: var(--text-secondary); }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin: 1.5rem auto;
+      max-width: 680px;
+    }
+    .time-box {
+      position: relative;
+      padding: 1.1rem 0.5rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      transition: transform var(--duration-base) ease, border-color var(--duration-base) ease;
+    }
+    .time-box:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .time-value {
+      font-family: var(--font-mono);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .time-box:nth-child(2) .time-value { color: var(--color-success); }
+    .time-box:nth-child(3) .time-value { color: var(--color-purple); }
+    .time-box:nth-child(4) .time-value { color: var(--color-gold); }
+    .time-unit { font-size: 0.85rem; color: var(--text-secondary); letter-spacing: 2px; }
+
+    .progress-track {
+      width: 100%; height: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, var(--accent), var(--color-success), var(--color-purple));
+      background-size: 200% auto;
+      animation: shine 6s linear infinite;
+      transition: width 0.6s var(--ease-standard);
+    }
+    .feature-progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.5rem;
+    }
+
+    /* ======================================================================
+       06. 年份切换、工具条与节日卡片网格
+       ====================================================================== */
+    .year-bar { margin-bottom: 1.2rem; }
+    .year-nav { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+    .year-arrow {
+      width: 38px; height: 38px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      font-size: 1.4rem; line-height: 1;
+      cursor: pointer;
+      transition: transform var(--duration-base) ease, border-color var(--duration-base) ease, color var(--duration-base) ease;
+    }
+    .year-arrow:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent); }
+    .year-field {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.25rem 0.9rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: var(--radius-pill);
+      background: var(--surface-card);
+      color: var(--text-primary);
+    }
+    .year-field input {
+      width: 72px;
+      border: none; outline: none; background: transparent;
+      color: var(--accent); text-align: center;
+      font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700;
+      -moz-appearance: textfield;
+    }
+    .year-field input::-webkit-outer-spin-button,
+    .year-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .year-group { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .year-chip {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.5rem 1.1rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.22);
+      border-radius: var(--radius-pill);
+      background: var(--surface-chip);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform var(--duration-base) ease, background-color var(--duration-base) ease,
+                  border-color var(--duration-base) ease, color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+    }
+    .year-chip:hover { transform: translateY(-2px); background: var(--surface-chip-hover); border-color: var(--accent); }
+    .year-chip.active {
+      background: var(--accent); border-color: var(--accent); color: #ffffff;
+      box-shadow: 0 5px 15px rgba(var(--accent-rgb), 0.3);
+    }
+    .result-summary {
+      margin-top: 0.9rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+    .result-summary strong { color: var(--accent); }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 1rem; margin-bottom: 1.8rem;
+      padding: 1rem;
+      background: var(--surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      backdrop-filter: blur(10px);
+    }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+    .filter-chip {
+      padding: 0.4rem 0.95rem;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform var(--duration-base) ease, background-color var(--duration-base) ease, border-color var(--duration-base) ease, color var(--duration-base) ease;
+    }
+    .filter-chip:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .toolbar-right { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .search-box, .sort-select {
+      padding: 0.45rem 0.9rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+    }
+    .search-box:focus, .sort-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.15); }
+    .search-box::placeholder { color: var(--text-secondary); opacity: 0.8; }
+
+    .festival-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 1.4rem;
+    }
+    .festival-card {
+      position: relative;
+      padding: 1.3rem;
+      background: var(--surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform var(--duration-base) ease, border-color var(--duration-base) ease, opacity var(--duration-base) ease;
+      animation: fadeIn 0.45s ease-out both;
+    }
+    .festival-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(45deg, rgba(var(--accent-rgb), 0.09), rgba(46, 204, 113, 0.09), rgba(155, 89, 182, 0.09));
+      opacity: 0; transition: opacity var(--duration-base) ease;
+    }
+    .festival-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+    .festival-card:hover::before { opacity: 1; }
+    .festival-card.is-past { opacity: 0.72; }
+    .festival-card.is-past:hover { opacity: 1; }
+    .festival-card.is-next { border-color: rgba(var(--accent-rgb), 0.55); }
+
+    .festival-inner { position: relative; z-index: 1; }
+    .festival-top { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+    .festival-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex: 0 0 48px; width: 48px; height: 48px;
+      border-radius: var(--radius-md);
+      background: var(--surface-icon-badge);
+      font-size: 1.7rem;
+      transition: transform var(--duration-base) ease;
+    }
+    .festival-card:hover .festival-icon { transform: scale(1.1) rotate(-6deg); }
+    .festival-heading { flex: 1; min-width: 0; }
+    .festival-heading h3 { font-size: 1.35rem; line-height: 1.3; margin-bottom: 0.2rem; }
+    .festival-date { font-size: 0.85rem; color: var(--text-secondary); }
+    .festival-category {
+      display: inline-block;
+      margin-top: 0.35rem;
+      padding: 0.1rem 0.6rem;
+      border-radius: var(--radius-pill);
+      background: var(--surface-chip);
+      color: var(--accent);
+      font-size: 0.75rem;
+    }
+    .countdown-line {
+      display: flex; align-items: baseline; gap: 0.35rem;
+      padding: 0.8rem 0;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .countdown-days {
+      font-family: var(--font-mono);
+      font-size: 2rem; font-weight: 700; line-height: 1;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .festival-card.is-past .countdown-days { color: var(--text-secondary); }
+    .countdown-days-unit { color: var(--text-secondary); font-size: 0.9rem; }
+    .countdown-hms {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .festival-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; gap: 0.6rem; }
+    .festival-footer .progress-track { flex: 1; height: 5px; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      background: var(--surface-card);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+    }
+    .empty-state .empty-emoji { font-size: 3rem; display: block; margin-bottom: 0.6rem; }
+    .load-more-wrap { grid-column: 1 / -1; display: flex; justify-content: center; margin-top: 0.5rem; }
+    .load-more {
+      padding: 0.75rem 1.8rem;
+      border: 1px solid rgba(var(--accent-rgb), 0.35);
+      border-radius: var(--radius-pill);
+      background: var(--surface-chip);
+      color: var(--accent);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform var(--duration-base) ease, background-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+    }
+    .load-more:hover { transform: translateY(-2px); background: var(--surface-chip-hover); box-shadow: var(--shadow-lift); }
+    .end-note { grid-column: 1 / -1; text-align: center; color: var(--text-secondary); font-size: 0.9rem; padding: 1rem; }
+
+    /* ======================================================================
+       07. 关于区块
+       ====================================================================== */
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; }
+    .about-card {
+      position: relative;
+      padding: 1.6rem;
+      background: var(--surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      backdrop-filter: blur(10px);
+      transition: border-color var(--duration-base) ease, transform var(--duration-base) ease;
+    }
+    .about-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .about-card h3 { font-size: 1.3rem; margin-bottom: 0.8rem; }
+    .about-card p { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1rem; }
+    .about-card blockquote {
+      border-left: 3px solid var(--accent);
+      padding-left: 1rem; margin: 1rem 0;
+      font-style: italic; color: var(--text-secondary);
+    }
+    .about-card ul { display: grid; gap: 0.55rem; color: var(--text-secondary); font-size: 0.95rem; }
+    .about-card li { display: flex; gap: 0.5rem; align-items: baseline; }
+    .about-card li i { color: var(--accent); }
+
+    /* ======================================================================
+       08. 悬浮操作按钮、页脚与可访问性
+       ====================================================================== */
+    .fab {
+      --fab-size: 50px; --fab-index: 0;
+      position: fixed;
+      right: 15px;
+      bottom: calc(15px + var(--fab-index) * (var(--fab-size) + 12px));
+      z-index: var(--z-fab);
+      display: inline-flex; align-items: center; justify-content: center;
+      width: var(--fab-size); height: var(--fab-size);
+      border: none; border-radius: 50%;
+      background: var(--accent); color: #ffffff; cursor: pointer;
+      box-shadow: var(--shadow-fab);
+      opacity: 0; visibility: hidden; transform: scale(0.85);
+      transition: transform var(--duration-fast) ease, background-color var(--duration-fast) ease, opacity var(--duration-base) ease, visibility var(--duration-base) ease;
+    }
+    .fab.visible { opacity: 1; visibility: visible; transform: scale(1); }
+    .fab.visible:hover { transform: scale(1.08); background: var(--accent-hover); }
+    .fab:active { transform: scale(0.96); }
+    .fab-icon { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 22px; line-height: 1; }
+    .back-to-top { --fab-index: 0; }
+    .theme-toggle {
+      --fab-index: 1;
+      opacity: 1; visibility: visible; transform: scale(1);
+    }
+    .theme-toggle:hover { transform: scale(1.08); }
+
+    footer { position: relative; isolation: isolate; margin-top: 4rem; overflow: hidden; }
+    .footer-waves {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100px;
+      z-index: 0; transform: translateY(-99%); pointer-events: none;
+    }
+    .waves { position: relative; width: 100%; height: 100px; margin-bottom: -7px; }
+    .wave-parallax { animation: wave-move 15s cubic-bezier(0.55, 0.5, 0.45, 0.5) infinite; }
+    .wave-parallax:nth-child(2) { animation-delay: -2s; animation-duration: 17s; }
+    .wave-parallax:nth-child(3) { animation-delay: -4s; animation-duration: 20s; }
+    .footer-content {
+      position: relative; z-index: 1; padding: 2rem 1rem;
+      background: var(--surface-footer);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .footer-divider {
+      height: 3px; margin-bottom: 1.5rem; border-radius: var(--radius-pill);
+      background: var(--footer-divider-color);
+    }
+    .footer-main {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2rem;
+    }
+    .footer-info { display: flex; flex-direction: column; gap: 0.5rem; }
+    .footer-logo { display: flex; align-items: center; gap: 0.5rem; }
+    .logo-text {
+      font-size: 1.8rem; font-weight: 700;
+      background: linear-gradient(120deg, var(--text-primary) 0%, var(--accent) 50%, var(--color-success) 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      animation: shine 8s linear infinite;
+    }
+    .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s ease-in-out infinite; }
+    .footer-copyright { font-size: 0.9rem; color: var(--text-secondary); }
+    .footer-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
+    .footer-link {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--surface-subtle); border: 1px solid var(--border-color);
+      border-radius: var(--radius-pill);
+      color: var(--text-primary); text-decoration: none; font-size: 0.9rem;
+      transition: transform var(--duration-base) ease, border-color var(--duration-base) ease;
+    }
+    .footer-link:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .footer-link i { color: var(--accent); }
+
+    .skip-link {
+      position: fixed; top: -100px; left: 1rem; z-index: calc(var(--z-fab) + 1);
+      padding: 0.6rem 1rem; border-radius: var(--radius-sm);
+      background: var(--accent); color: #ffffff; text-decoration: none;
+      transition: top var(--duration-fast) ease;
+    }
+    .skip-link:focus { top: 1rem; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: rgba(17, 17, 17, 0.2); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.35); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.6); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ======================================================================
+       09. 响应式适配
+       ====================================================================== */
+    @media (max-width: 1280px) { .content { max-width: 1000px; } }
+    @media (max-width: 768px) {
+      nav { padding: 0.75rem 0.8rem; }
+      nav .nav-inner { flex-direction: column; gap: 0.35rem; }
+      nav ul { gap: 0.3rem; }
+      nav ul li a { padding: 0.35rem 0.65rem; font-size: 0.85rem; }
+      .content { max-width: 94%; padding: 1rem 0; }
+      .section { padding: 1.5rem 0; }
+      .section-title { font-size: 1.75rem; }
+      .hero-section { padding-top: 9rem; }
+      .hero-text h1 { font-size: 2.7rem; }
+      .emoji-wrapper { font-size: 2.2rem; }
+      .hero-avatar-wrapper { width: 130px; height: 130px; }
+      .hero-avatar { font-size: 3.6rem; }
+      .typing-prefix, .typing-text { font-size: 1.2rem; }
+      .time-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+      .feature-name { font-size: 1.8rem; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar-right { justify-content: space-between; }
+      .search-box { flex: 1; min-width: 140px; }
+      .year-chip { padding: 0.45rem 0.85rem; font-size: 0.88rem; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <h1>2025年<br>节日倒计时</h1>
-    </header>
-    <div class="countdown-list" id="countdownList">
-      <!-- 倒计时卡片将通过JS动态生成 -->
+  <a class="skip-link" href="#main-content">跳转到正文</a>
+
+  <!-- 主导航 -->
+  <nav aria-label="主导航">
+    <div class="nav-inner">
+      <!--<a class="nav-brand" href="#home"><span class="brand-dot" aria-hidden="true"></span>节日倒计时</a>-->
+      <ul>
+        <li><a href="#home" class="active" aria-current="page">首页</a></li>
+        <li><a href="#festivals">节日日历</a></li>
+        <li><a href="#about">关于</a></li>
+      </ul>
     </div>
-  </div>
-  <footer class="footer">
-    <p>© 2025 节日倒计时 | <a href="https://haonp.top">Hao</a></p><br><a href="https://icp.gov.moe/?keyword=20255511" target="_blank">萌ICP备20255511 </a>
+  </nav>
+
+  <main id="main-content" class="content">
+    <!-- Hero -->
+    <section id="home" class="section hero-section" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <div class="hero-profile">
+          <div class="hero-avatar-wrapper" aria-hidden="true">
+            <div class="hero-avatar">🏮</div>
+            <div class="hero-avatar-glow"></div>
+          </div>
+          <div class="hero-text">
+            <div class="hero-title">
+              <span class="emoji-wrapper" aria-hidden="true">👋</span>
+              <h1 id="hero-title" data-text="节日倒计时">节日倒计时</h1>
+            </div>
+            <div class="subtitle">愿每一次期待，都有回响</div>
+            <div class="role-tags">
+              <span class="role-tag"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> 全年节日</span>
+              <span class="role-tag"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> 实时刷新</span>
+              <!--
+              <span class="role-tag"><i class="fa-solid fa-calendar-range" aria-hidden="true"></i> 按年查看</span>
+              <span class="role-tag"><i class="fa-solid fa-moon" aria-hidden="true"></i> 明暗主题</span>
+              -->
+            </div>
+          </div>
+        </div>
+
+        <div class="typing-container" aria-live="polite">
+          <span class="typing-prefix">&gt;_</span>
+          <span class="typing-text" id="typingText"></span>
+        </div>
+
+        <div class="hero-links">
+          <a class="hero-link primary" href="#festivals"><i class="fa-solid fa-hourglass-start" aria-hidden="true"></i> 查看即将到来</a>
+          <a class="hero-link secondary" href="#festivals" id="yearJumpBtn"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> 按年份浏览</a>
+        </div>
+
+        <!-- 最近节日主倒计时 -->
+        <div class="feature-card" id="featureCard" aria-live="off">
+          <div class="feature-inner">
+            <div class="feature-head">
+              <span class="feature-emoji" id="featureEmoji">🎉</span>
+              <span class="feature-name" id="featureName">元旦</span>
+              <span class="badge" id="featureBadge">即将到来</span>
+            </div>
+            <div class="feature-meta" id="featureMeta">加载中…</div>
+            <div class="time-grid" role="timer" aria-label="最近节日倒计时">
+              <div class="time-box"><div class="time-value" id="fDays">0</div><div class="time-unit">天</div></div>
+              <div class="time-box"><div class="time-value" id="fHours">00</div><div class="time-unit">时</div></div>
+              <div class="time-box"><div class="time-value" id="fMinutes">00</div><div class="time-unit">分</div></div>
+              <div class="time-box"><div class="time-value" id="fSeconds">00</div><div class="time-unit">秒</div></div>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="featureProgress" style="width:0%"></div></div>
+            <div class="feature-progress-label">
+              <span id="featurePrev">上一个节日</span>
+              <span id="featurePercent">等待进度 0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 节日日历 -->
+    <section id="festivals" class="section" aria-labelledby="festivals-title">
+      <h2 class="section-title" id="festivals-title">节日日历</h2>
+      <p class="section-desc">默认按距离今天由近到远展示即将到来的节日，也可以切换到任意年份，查看那一年的全部节日与倒计时。</p>
+
+      <div class="year-bar">
+        <div class="year-nav">
+          <button class="year-arrow" id="prevYear" type="button" aria-label="上一年" title="上一年">‹</button>
+          <label class="year-field" for="yearInput">
+            <input id="yearInput" type="number" min="1900" max="2099" step="1" aria-label="输入年份（1900–2099）">
+            <span>年</span>
+          </label>
+          <button class="year-arrow" id="nextYear" type="button" aria-label="下一年" title="下一年">›</button>
+        </div>
+        <div class="year-group" id="yearGroup" role="group" aria-label="快捷年份"></div>
+        <div class="result-summary" id="resultSummary" aria-live="polite"></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group" id="filterGroup" role="group" aria-label="节日分类筛选">
+          <button class="filter-chip active" type="button" data-filter="全部">全部</button>
+          <button class="filter-chip" type="button" data-filter="法定假日">法定假日</button>
+          <button class="filter-chip" type="button" data-filter="传统节日">传统节日</button>
+          <button class="filter-chip" type="button" data-filter="纪念与假期">纪念与假期</button>
+        </div>
+        <div class="toolbar-right">
+          <input class="search-box" id="searchInput" type="search" placeholder="🔍 搜索节日或日期…" aria-label="搜索节日">
+          <select class="sort-select" id="sortSelect" aria-label="排序方式">
+            <option value="time">按时间排序</option>
+            <option value="name">按名称排序</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="festival-grid" id="festivalGrid"></div>
+    </section>
+
+    <!-- 关于 -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <h2 class="section-title" id="about-title">关于本站</h2>
+      <div class="info-grid">
+        <!--
+        <div class="about-card">
+          <h3>设计灵感</h3>
+          <p>本站的视觉风格参考自 <a class="inline-link" href="https://haonp.top" target="_blank" rel="noopener noreferrer">Haoの主页 (haonp.top)</a>：三层错位点阵构成的纸张 / 星空质感、流光渐变标题、毛玻璃卡片、悬浮主题按钮，以及底部缓缓起伏的视差波浪。</p>
+          <blockquote>无限进步 · 也别忘了庆祝每一个值得纪念的日子</blockquote>
+        </div>
+        -->
+        <div class="about-card">
+          <h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent)" aria-hidden="true"></i> 节日与日期说明</h3>
+          <ul>
+            <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 覆盖 <strong>1900 – 2099 年</strong>共 200 个年份，输入任意年份即可查看该年全部节日。</li>
+            <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 春节、元宵、端午、七夕、中秋、重阳、除夕、腊八等按农历换算公历日期，清明节按节气精确计算。</li>
+            <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 首屏主卡片始终聚焦最近一个尚未到来的节日。</li>
+            <li><i class="fa-solid fa-circle-check" aria-hidden="true"></i> 历年节日显示已过去的天数，未来年份显示实时倒计时；「即将到来」可持续加载至 2099 年。</li>
+          </ul>
+          <blockquote>无限进步 · 也别忘了庆祝每一个值得纪念的日子</blockquote>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 悬浮按钮 -->
+  <button class="fab back-to-top" id="backToTop" type="button" aria-label="返回顶部" title="返回顶部">
+    <span class="fab-icon" aria-hidden="true">↑</span>
+  </button>
+  <button class="fab theme-toggle" id="themeToggle" type="button" aria-label="切换主题" aria-pressed="false" title="切换主题">
+    <i class="fa-solid fa-sun fab-icon" id="themeIcon" aria-hidden="true"></i>
+  </button>
+
+  <!-- 页脚 -->
+  <footer>
+    <div class="footer-waves" aria-hidden="true">
+      <svg class="waves" xmlns="http://www.w3.org/2000/svg" viewBox="0 24 150 28" preserveAspectRatio="none">
+        <defs><path id="wave-path" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"></path></defs>
+        <g class="wave-parallax"><use href="#wave-path" x="50" y="3" fill="rgba(52, 152, 219, 0.1)"></use></g>
+        <g class="wave-parallax" opacity="0.5"><use href="#wave-path" x="50" y="0" fill="rgba(46, 204, 113, 0.1)"></use></g>
+        <g class="wave-parallax" opacity="0.3"><use href="#wave-path" x="50" y="6" fill="rgba(155, 89, 182, 0.1)"></use></g>
+      </svg>
+    </div>
+    <div class="footer-content">
+      <div class="footer-divider" aria-hidden="true"></div>
+      <div class="footer-main">
+        <div class="footer-info">
+          <div class="footer-logo">
+            <span class="logo-text">Festival</span>
+            <span class="logo-dot" aria-hidden="true"></span>
+            <span class="logo-text">Countdown</span>
+          </div>
+          <p class="footer-copyright">Copyright © <span id="currentYear">2027</span> 节日倒计时 · 风格致谢 <a class="inline-link" href="https://haonp.top" target="_blank" rel="noopener noreferrer">Hao</a></p>
+        </div>
+        <div class="footer-links">
+          <span class="footer-link" id="siteTimer" aria-label="站点运行时间">
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+            <span><span id="tDays">0</span>天 <span id="tHours">0</span>时 <span id="tMinutes">0</span>分 <span id="tSeconds">0</span>秒</span>
+          </span>
+          <span class="footer-link">
+          <img src="https://icp.gov.moe/images/ico64.png" alt="萌 ICP 备案图标" width="16" height="16" loading="lazy">
+          <a href="https://icp.gov.moe/?keyword=20255511" target="_blank" style="text-decoration: none;">萌ICP备20255511 </a>
+          </span>
+          <!--<a class="footer-link" href="#home"><i class="fa-solid fa-house" aria-hidden="true"></i> 回到首页</a>-->
+        </div>
+      </div>
+    </div>
   </footer>
-  <script src="script.js"></script>
+
+  <!-- 渐进增强：在线时把 emoji 统一渲染为矢量图标，离线时自动回退系统 emoji -->
+  <script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      function upgradeEmoji(root) {
+        if (!window.twemoji) return;
+        window.twemoji.parse(root || document.body, {
+          base: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/',
+          folder: 'svg',
+          ext: '.svg',
+          className: 'emoji'
+        });
+      }
+
+      /* ====================================================================
+         01. 节日数据：1900–2099 年任意年份动态换算（完全离线可用）
+             LUNAR_INFO 为农历月序与闰月编码，QM_HEX 为每年清明日期（2 bit/年）
+         ==================================================================== */
+      const MIN_YEAR = 1900, MAX_YEAR = 2099;
+      const LUNAR_INFO = [19416,19168,42352,21717,53856,55632,91476,22176,39632,21970,19168,42422,42192,53840,119381,46400,54944,44450,38320,84343,18800,42160,46261,27216,27968,109396,11104,38256,21234,18800,25958,54432,59984,28309,23248,11104,100067,37600,116951,51536,54432,120998,46416,22176,107956,9680,37584,53938,43344,46423,27808,46416,86869,19872,42448,83315,21168,43432,59728,27296,44710,43856,19296,43748,42352,21088,62051,55632,23383,22176,38608,19925,19152,42192,54484,53840,54616,46400,46496,103846,38320,18864,43380,42160,45690,27216,27968,44870,43872,38256,19189,18800,25776,29859,59984,27480,23232,43872,38613,37600,51552,55636,54432,55888,30034,22176,43959,9680,37584,51893,43344,46240,47780,44368,21977,19360,42416,86390,21168,43312,31060,27296,44368,23378,19296,42726,42208,53856,60005,54576,23200,30371,38608,19195,19152,42192,118966,53840,54560,56645,46496,22224,21938,18864,42359,42160,43600,111189,27936,44448,84835,37744,18936,18800,25776,92326,59984,27296,108228,43744,37600,53987,51552,54615,54432,55888,23893,22176,42704,21972,21200,43448,43344,46240,46758,44368,21920,43940,42416,21168,45683,26928,29495,27296,44368,84821,19296,42352,21732,53600,59752,54560,55968,92838,22224,19168,43476,41680,53584,62034];
+      const QM_HEX = '5a5a5a5656565656565656555555555555555515151515151515150505050505050505010101010101010100000000000000';
+
+      const FIXED_TEMPLATES = [
+        { name: '元旦', date: '01-01', emoji: '🎉', category: '法定假日' },
+        { name: '情人节', date: '02-14', emoji: '💝', category: '纪念与假期' },
+        { name: '妇女节', date: '03-08', emoji: '🌸', category: '纪念与假期' },
+        { name: '植树节', date: '03-12', emoji: '🌳', category: '纪念与假期' },
+        { name: '劳动节', date: '05-01', emoji: '🛠️', category: '法定假日' },
+        { name: '青年节', date: '05-04', emoji: '⚡', category: '纪念与假期' },
+        { name: '儿童节', date: '06-01', emoji: '🎈', category: '纪念与假期' },
+        { name: '建党节', date: '07-01', emoji: '🚩', category: '纪念与假期' },
+        { name: '暑假', date: '07-05', emoji: '☀️', category: '纪念与假期' },
+        { name: '建军节', date: '08-01', emoji: '🎖️', category: '纪念与假期' },
+        { name: '教师节', date: '09-10', emoji: '📚', category: '纪念与假期' },
+        { name: '国庆节', date: '10-01', emoji: '🇨🇳', category: '法定假日' },
+        { name: '万圣节', date: '10-31', emoji: '🎃', category: '纪念与假期' },
+        { name: '平安夜', date: '12-24', emoji: '🕯️', category: '纪念与假期' },
+        { name: '圣诞节', date: '12-25', emoji: '🎄', category: '纪念与假期' },
+        { name: '跨年夜', date: '12-31', emoji: '✨', category: '纪念与假期' }
+      ];
+
+      const LUNAR_META = {
+        '除夕': '🧨', '春节': '🏮', '元宵节': '🏮', '龙抬头': '🐉',
+        '腊八节': '🥣', '端午节': '🎋', '七夕节': '💞', '中元节': '🕯️',
+        '中秋节': '🥮', '重阳节': '🍂'
+      };
+
+      const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+      function parseDate(str) {
+        const parts = str.split('-').map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function formatDate(str) {
+        const d = parseDate(str);
+        return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 · ' + WEEKDAYS[d.getDay()];
+      }
+
+      function pad2(n) { return n < 10 ? '0' + n : String(n); }
+      function fmtSolar(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+      function leapMonth(y) { return LUNAR_INFO[y - MIN_YEAR] & 0xf; }
+      function monthDays(y, m) { return (LUNAR_INFO[y - MIN_YEAR] & (0x10000 >> m)) ? 30 : 29; }
+      function leapDays(y) { return leapMonth(y) ? ((LUNAR_INFO[y - MIN_YEAR] & 0x10000) ? 30 : 29) : 0; }
+      function yearDays(y) {
+        let sum = 348;
+        for (let m = 1; m <= 12; m++) if (LUNAR_INFO[y - MIN_YEAR] & (0x10000 >> m)) sum++;
+        return sum + leapDays(y);
+      }
+
+      const NEW_YEAR_CACHE = {};
+      function lunarNewYear(y) {
+        if (NEW_YEAR_CACHE[y]) return NEW_YEAR_CACHE[y];
+        let offset = 31; // 1900-01-31 为农历 1900 年正月初一
+        for (let i = MIN_YEAR; i < y; i++) offset += yearDays(i);
+        const d = new Date(1900, 0, offset);
+        NEW_YEAR_CACHE[y] = d;
+        return d;
+      }
+
+      function lunarToSolar(y, m, d) {
+        let offset = m === 1 && d === 1 ? 0 : d - 1;
+        const leap = leapMonth(y);
+        for (let i = 1; i < m; i++) {
+          offset += monthDays(y, i);
+          if (leap === i) offset += leapDays(y);
+        }
+        const ny = lunarNewYear(y);
+        return offset === 0 ? ny : new Date(ny.getFullYear(), ny.getMonth(), ny.getDate() + offset);
+      }
+
+      function qingmingDay(y) {
+        const byte = parseInt(QM_HEX.substr(((y - MIN_YEAR) >> 2) * 2, 2), 16);
+        return 4 + ((byte >> (6 - ((y - MIN_YEAR) & 3) * 2)) & 3);
+      }
+
+      function festivalsOfYear(y) {
+        const list = [];
+        FIXED_TEMPLATES.forEach(function (item) {
+          list.push({ name: item.name, date: y + '-' + item.date, emoji: item.emoji, category: item.category });
+        });
+        list.push({ name: '清明节', date: y + '-04-0' + qingmingDay(y), emoji: '🌿', category: '法定假日' });
+        for (const ly of [y - 1, y]) {
+          if (ly >= MIN_YEAR && ly <= MAX_YEAR) {
+            const s = fmtSolar(lunarToSolar(ly, 12, 8));
+            if (s.slice(0, 4) === String(y)) {
+              list.push({ name: '腊八节', date: s, emoji: LUNAR_META['腊八节'], category: '传统节日' });
+            }
+          }
+        }
+        const ny = lunarNewYear(y);
+        list.push({ name: '除夕', date: fmtSolar(new Date(ny.getFullYear(), ny.getMonth(), ny.getDate() - 1)), emoji: LUNAR_META['除夕'], category: '传统节日' });
+        list.push({ name: '春节', date: fmtSolar(ny), emoji: LUNAR_META['春节'], category: '传统节日' });
+        for (const [name, m, d] of [
+          ['元宵节', 1, 15], ['龙抬头', 2, 2], ['端午节', 5, 5],
+          ['七夕节', 7, 7], ['中元节', 7, 15], ['中秋节', 8, 15], ['重阳节', 9, 9]
+        ]) {
+          list.push({ name: name, date: fmtSolar(lunarToSolar(y, m, d)), emoji: LUNAR_META[name], category: '传统节日' });
+        }
+        return list;
+      }
+
+      function buildFestivals() {
+        const list = [];
+        for (let y = MIN_YEAR; y <= MAX_YEAR; y++) {
+          list.push.apply(list, festivalsOfYear(y));
+        }
+        list.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+        list.forEach(function (item, i) { item.idx = i; });
+        return list;
+      }
+
+      const allFestivals = buildFestivals();
+      const todayNow = new Date();
+      let state = {
+        year: 'upcoming',
+        filter: '全部',
+        query: '',
+        sort: 'time',
+        upcomingEnd: Math.min(MAX_YEAR, todayNow.getFullYear() + 5)
+      };
+
+      function diffParts(targetStr, now) {
+        const target = parseDate(targetStr);
+        const diff = target.getTime() - now.getTime();
+        const past = diff <= 0;
+        const abs = Math.abs(diff);
+        return {
+          past: past,
+          isToday: diff > 0 && diff < 86400000,
+          totalDays: Math.floor(abs / 86400000),
+          days: past ? 0 : Math.floor(abs / 86400000),
+          hours: past ? 0 : Math.floor(abs / 3600000) % 24,
+          minutes: past ? 0 : Math.floor(abs / 60000) % 60,
+          seconds: past ? 0 : Math.floor(abs / 1000) % 60
+        };
+      }
+
+      function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+      function statusBadge(item, p, now) {
+        if (p.past) return { text: '已过去', cls: 'past' };
+        if (p.isToday) return { text: '就是今天', cls: 'today' };
+        if (p.totalDays <= 7) return { text: '即将到来', cls: 'soon' };
+        return { text: '等待中', cls: '' };
+      }
+
+      function progressBetween(prevDate, targetDate, now) {
+        const start = parseDate(prevDate).getTime();
+        const end = parseDate(targetDate).getTime();
+        if (end <= start) return 100;
+        const ratio = (now.getTime() - start) / (end - start);
+        return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+      }
+
+      /* ====================================================================
+         02. 渲染卡片（仅在筛选/排序/增删时重建，倒计时每秒只更新文本）
+         ==================================================================== */
+      const grid = document.getElementById('festivalGrid');
+
+      function visibleFestivals(now) {
+        const q = state.query.trim().toLowerCase();
+        const todayStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+        const endYearStr = String(state.upcomingEnd);
+        let list = allFestivals.filter(function (item) {
+          if (state.year === 'upcoming') {
+            if (item.date < todayStr || item.date.slice(0, 4) > endYearStr) return false;
+          } else if (item.date.slice(0, 4) !== state.year) {
+            return false;
+          }
+          if (state.filter !== '全部' && item.category !== state.filter) return false;
+          if (q && (item.name + ' ' + item.date).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        if (state.sort === 'name') {
+          list.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-CN'); });
+        } else {
+          list.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+        }
+        return list;
+      }
+
+      function updateSummary(list, now) {
+        const el = document.getElementById('resultSummary');
+        const isUpcoming = state.year === 'upcoming';
+        const scope = isUpcoming ? '即将到来（已加载至 ' + state.upcomingEnd + ' 年）' : state.year + ' 年';
+        if (!list.length) {
+          el.textContent = scope + ' · 没有符合条件的节日';
+          return;
+        }
+        const upcoming = list.filter(function (item) { return diffParts(item.date, now).past === false; });
+        let tail = '';
+        if (upcoming.length) {
+          const first = upcoming[0];
+          const days = diffParts(first.date, now).totalDays;
+          tail = ' · 下一个：<strong>' + escapeHtml(first.name) + '</strong>（' + (days === 0 ? '就是今天' : '还有 ' + days + ' 天') + '）';
+        } else {
+          tail = ' · 全部已过去';
+        }
+        el.innerHTML = scope + ' · 共 <strong>' + list.length + '</strong> 个节日' + tail;
+      }
+
+      function renderGrid(now) {
+        const list = visibleFestivals(now);
+        updateSummary(list, now);
+        if (!list.length) {
+          grid.innerHTML = '<div class="empty-state"><span class="empty-emoji">🔭</span>没有找到符合条件的节日，换个年份或关键词试试吧～</div>';
+          return;
+        }
+        const next = getNextFestival(now);
+        const frag = document.createDocumentFragment();
+
+        list.forEach(function (item, index) {
+          const p = diffParts(item.date, now);
+          const badge = statusBadge(item, p, now);
+          const card = document.createElement('article');
+          card.className = 'festival-card' + (p.past ? ' is-past' : '') + (next && item.date === next.date && item.name === next.name ? ' is-next' : '');
+          card.dataset.date = item.date;
+          card.dataset.name = item.name;
+          card.dataset.idx = item.idx;
+          card.style.animationDelay = Math.min(index * 25, 350) + 'ms';
+
+          card.innerHTML =
+            '<div class="festival-inner">' +
+              '<div class="festival-top">' +
+                '<div class="festival-icon" aria-hidden="true">' + escapeHtml(item.emoji) + '</div>' +
+                '<div class="festival-heading">' +
+                  '<h3>' + escapeHtml(item.name) + '</h3>' +
+                  '<div class="festival-date">' + formatDate(item.date) + '</div>' +
+                  '<span class="festival-category">' + escapeHtml(item.category) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="countdown-line">' +
+                '<span class="countdown-days" data-role="days">' + p.totalDays + '</span>' +
+                '<span class="countdown-days-unit" data-role="unit">' + (p.past ? '天前' : '天') + '</span>' +
+                '<span class="countdown-hms" data-role="hms">' + (p.past ? '' : pad(p.hours) + ':' + pad(p.minutes) + ':' + pad(p.seconds)) + '</span>' +
+              '</div>' +
+              '<div class="festival-footer">' +
+                '<div class="progress-track"><div class="progress-fill" data-role="progress" style="width:0%"></div></div>' +
+                '<span class="badge ' + badge.cls + '" data-role="badge">' + badge.text + '</span>' +
+              '</div>' +
+            '</div>';
+
+          frag.appendChild(card);
+        });
+
+        if (state.year === 'upcoming' && state.sort === 'time') {
+          const moreWrap = document.createElement('div');
+          moreWrap.className = 'load-more-wrap';
+          if (state.upcomingEnd < MAX_YEAR) {
+            const btn = document.createElement('button');
+            btn.className = 'load-more';
+            btn.type = 'button';
+            btn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> 加载更多年份（至 ' + Math.min(MAX_YEAR, state.upcomingEnd + 5) + ' 年）';
+            btn.addEventListener('click', function () {
+              state.upcomingEnd = Math.min(MAX_YEAR, state.upcomingEnd + 5);
+              renderGrid(new Date());
+            });
+            moreWrap.appendChild(btn);
+          } else {
+            moreWrap.innerHTML = '<span class="end-note">已展示至 ' + MAX_YEAR + ' 年，可输入任意年份查看历年或指定年份的节日 ✨</span>';
+          }
+          frag.appendChild(moreWrap);
+        }
+        grid.innerHTML = '';
+        grid.appendChild(frag);
+        updateGridTimers(now);
+        upgradeEmoji(grid);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+
+      function getNextFestival(now) {
+        const todayStr = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+        let lo = 0, hi = allFestivals.length - 1, ans = -1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (allFestivals[mid].date >= todayStr) { ans = mid; hi = mid - 1; }
+          else lo = mid + 1;
+        }
+        return ans >= 0 ? allFestivals[ans] : null;
+      }
+
+      function updateGridTimers(now) {
+        const cards = grid.querySelectorAll('.festival-card');
+        for (let i = 0; i < cards.length; i++) {
+          const card = cards[i];
+          const p = diffParts(card.dataset.date, now);
+          const badge = statusBadge(null, p, now);
+          card.querySelector('[data-role="days"]').textContent = p.totalDays;
+          card.querySelector('[data-role="unit"]').textContent = p.past ? '天前' : '天';
+          card.querySelector('[data-role="hms"]').textContent = p.past ? '' : pad(p.hours) + ':' + pad(p.minutes) + ':' + pad(p.seconds);
+          const badgeEl = card.querySelector('[data-role="badge"]');
+          badgeEl.textContent = badge.text;
+          badgeEl.className = 'badge ' + badge.cls;
+          card.classList.toggle('is-past', p.past);
+          const idx = Number(card.dataset.idx);
+          const prev = idx > 0 ? allFestivals[idx - 1] : null;
+          const percent = p.past ? 100 : (prev ? progressBetween(prev.date, card.dataset.date, now) : 0);
+          card.querySelector('[data-role="progress"]').style.width = percent + '%';
+        }
+      }
+
+      /* ====================================================================
+         03. Hero 主卡片更新
+         ==================================================================== */
+      function updateFeature(now) {
+        const next = getNextFestival(now);
+        if (!next) return;
+        const p = diffParts(next.date, now);
+        const idx = allFestivals.indexOf(next);
+        const prev = idx > 0 ? allFestivals[idx - 1] : null;
+        const percent = prev ? progressBetween(prev.date, next.date, now) : 0;
+        const badge = statusBadge(next, p, now);
+
+        const emojiEl = document.getElementById('featureEmoji');
+        if (emojiEl.dataset.value !== next.emoji) {
+          emojiEl.dataset.value = next.emoji;
+          emojiEl.textContent = next.emoji;
+          upgradeEmoji(emojiEl);
+        }
+        document.getElementById('featureName').textContent = next.name;
+        const badgeEl = document.getElementById('featureBadge');
+        badgeEl.textContent = badge.text;
+        badgeEl.className = 'badge ' + badge.cls;
+        document.getElementById('featureMeta').textContent = formatDate(next.date);
+        document.getElementById('fDays').textContent = p.days;
+        document.getElementById('fHours').textContent = pad(p.hours);
+        document.getElementById('fMinutes').textContent = pad(p.minutes);
+        document.getElementById('fSeconds').textContent = pad(p.seconds);
+        document.getElementById('featureProgress').style.width = percent + '%';
+        document.getElementById('featurePrev').textContent = prev ? '从 ' + prev.name + ' 开始等待' : '等待开始';
+        document.getElementById('featurePercent').textContent = '等待进度 ' + percent + '%';
+      }
+
+      function renderAll(now) {
+        updateFeature(now);
+        renderGrid(now);
+      }
+
+      /* ====================================================================
+         04. 打字机：动态播报下一个节日，并循环展示短句
+         ==================================================================== */
+      const typingEl = document.getElementById('typingText');
+      let typeIndex = 0, charIndex = 0, deleting = false;
+
+      function typeSentences() {
+        const next = getNextFestival(new Date());
+        const p = next ? diffParts(next.date, new Date()) : null;
+        const sentences = [
+          next ? '下一个节日：' + next.name + '，还有 ' + p.days + ' 天 ' + pad(p.hours) + ' 时' : '节日倒计时已就绪',
+          '时间会悄悄把期待变成惊喜 ✨',
+          '1900 – 2099 年节日，历年未来随心查 📅'
+        ];
+        const text = sentences[typeIndex % sentences.length];
+        if (!deleting) {
+          charIndex++;
+          typingEl.textContent = text.slice(0, charIndex);
+          upgradeEmoji(typingEl);
+          if (charIndex === text.length) {
+            deleting = true;
+            setTimeout(typeLoop, 2200);
+            return;
+          }
+        } else {
+          charIndex--;
+          typingEl.textContent = text.slice(0, charIndex);
+          upgradeEmoji(typingEl);
+          if (charIndex === 0) { deleting = false; typeIndex++; }
+        }
+        setTimeout(typeLoop, deleting ? 35 : 95);
+      }
+      function typeLoop() { typeSentences(); }
+      setTimeout(typeLoop, 400);
+
+      /* ====================================================================
+         05. 交互绑定：年份切换、分类筛选、搜索、排序、主题、导航、FAB
+         ==================================================================== */
+      const yearInput = document.getElementById('yearInput');
+      const yearGroup = document.getElementById('yearGroup');
+      yearInput.placeholder = String(new Date().getFullYear());
+
+      function renderYearChips() {
+        const curYear = new Date().getFullYear();
+        const baseYear = state.year === 'upcoming' ? curYear : Number(state.year);
+        const years = [];
+        if (state.year === 'upcoming') {
+          for (let y = curYear; y <= curYear + 2; y++) years.push(y);
+        }
+        for (let y = baseYear - 2; y <= baseYear + 2; y++) years.push(y);
+        const unique = years.filter(function (v, i) {
+          return v >= MIN_YEAR && v <= MAX_YEAR && years.indexOf(v) === i;
+        }).sort(function (a, b) { return a - b; });
+        const chips = ['upcoming'].concat(unique.map(String));
+        yearGroup.innerHTML = chips.map(function (v) {
+          const label = v === 'upcoming'
+            ? '<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> 即将到来'
+            : (v === String(curYear) ? '今年 · ' + v : v + ' 年');
+          return '<button class="year-chip' + (state.year === v ? ' active' : '') + '" type="button" data-year="' + v + '">' + label + '</button>';
+        }).join('');
+      }
+
+      function setYear(year) {
+        state.year = year;
+        yearInput.value = year === 'upcoming' ? '' : year;
+        renderYearChips();
+        renderGrid(new Date());
+      }
+
+      function applyYearInput() {
+        const val = parseInt(yearInput.value, 10);
+        if (isNaN(val)) { yearInput.value = state.year === 'upcoming' ? '' : state.year; return; }
+        setYear(String(Math.max(MIN_YEAR, Math.min(MAX_YEAR, val))));
+      }
+
+      yearGroup.addEventListener('click', function (e) {
+        const btn = e.target.closest('.year-chip');
+        if (btn) setYear(btn.dataset.year);
+      });
+      yearInput.addEventListener('change', applyYearInput);
+      yearInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { applyYearInput(); this.blur(); }
+      });
+      document.getElementById('prevYear').addEventListener('click', function () {
+        const base = state.year === 'upcoming' ? new Date().getFullYear() : Number(state.year);
+        setYear(String(Math.max(MIN_YEAR, base - 1)));
+      });
+      document.getElementById('nextYear').addEventListener('click', function () {
+        const base = state.year === 'upcoming' ? new Date().getFullYear() : Number(state.year);
+        setYear(String(Math.min(MAX_YEAR, base + 1)));
+      });
+      document.getElementById('yearJumpBtn').addEventListener('click', function () {
+        setYear(String(new Date().getFullYear()));
+        yearInput.focus();
+        yearInput.select();
+      });
+
+      document.getElementById('filterGroup').addEventListener('click', function (e) {
+        const btn = e.target.closest('.filter-chip');
+        if (!btn) return;
+        this.querySelectorAll('.filter-chip').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        state.filter = btn.dataset.filter;
+        renderGrid(new Date());
+      });
+
+      document.getElementById('searchInput').addEventListener('input', function (e) {
+        state.query = e.target.value;
+        renderGrid(new Date());
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', function (e) {
+        state.sort = e.target.value;
+        renderGrid(new Date());
+      });
+
+      // 主题切换
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      function syncTheme() {
+        const night = document.documentElement.getAttribute('theme') === 'night';
+        themeIcon.className = night ? 'fa-solid fa-moon fab-icon' : 'fa-solid fa-sun fab-icon';
+        themeToggle.setAttribute('aria-pressed', String(night));
+      }
+      syncTheme();
+      themeToggle.addEventListener('click', function () {
+        const next = document.documentElement.getAttribute('theme') === 'night' ? 'day' : 'night';
+        document.documentElement.setAttribute('theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        syncTheme();
+      });
+
+      // 导航滚动高亮 + FAB 显示
+      const navLinks = Array.prototype.slice.call(document.querySelectorAll('nav ul li a'));
+      const sections = navLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+      const backToTop = document.getElementById('backToTop');
+      // 站点运行起始时间（2026-12-27 00:00 本地时间），与 haonp.top 一致按固定日期累计，不会随页面刷新清零
+      const SITE_START = new Date(2025, 1, 1, 0, 0, 0).getTime();
+
+      function onScroll() {
+        const pos = window.scrollY + 140;
+        let current = 0;
+        sections.forEach(function (sec, i) { if (sec && sec.offsetTop <= pos) current = i; });
+        navLinks.forEach(function (a, i) {
+          a.classList.toggle('active', i === current);
+          if (i === current) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+        backToTop.classList.toggle('visible', window.scrollY > 300);
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      backToTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+      // 每秒刷新所有倒计时与站点累计运行时间
+      function updateSiteTimer() {
+        const uptime = Math.floor(Math.max(0, Date.now() - SITE_START) / 1000);
+        document.getElementById('tDays').textContent = Math.floor(uptime / 86400);
+        document.getElementById('tHours').textContent = pad(Math.floor(uptime / 3600) % 24);
+        document.getElementById('tMinutes').textContent = pad(Math.floor(uptime / 60) % 60);
+        document.getElementById('tSeconds').textContent = pad(uptime % 60);
+      }
+
+      function tick() {
+        const now = new Date();
+        updateFeature(now);
+        updateGridTimers(now);
+        updateSiteTimer();
+      }
+
+      // 浏览器后台标签页定时器会降频，切回前台时立即校准
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) tick();
+      });
+
+      document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+      renderYearChips();
+      renderAll(new Date());
+      updateSiteTimer();
+      upgradeEmoji(document.body);
+      onScroll();
+      setInterval(tick, 1000);
+    })();
+  </script>
 </body>
 </html>
